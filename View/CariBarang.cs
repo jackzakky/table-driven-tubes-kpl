@@ -1,4 +1,7 @@
 ﻿using Main.Model;
+using Main.Utils;
+using System.IO;
+using System.Reflection;
 using System;
 using System.Collections.Generic;
 using System.ComponentModel;
@@ -25,23 +28,67 @@ namespace View
 
         private void cariBTN_Click(object sender, EventArgs e)
         {
-           List<Barang> list =ReadJSON();
-           string namabarang = namaBarangInput.Text;
-            Barang found = cariBarang(list,namabarang);
-            if(found != null)
-            {
-                namaBarangDisplay.Text = found.NamaBarang;
-                kodeBarangDisplay.Text = found.KodeBarang.ToString();
-                stokBarangDisplay.Text = found.KodeBarang.ToString();
-                hargaBarangDisplay.Text = found.HargaBarang.ToString();
+            var dataPathCandidates = new[] {
+                Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "..", "..", "..", "Main", "Data", "dataBarang.json"),
+                Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "Main", "Data", "dataBarang.json"),
+                Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "..", "Main", "Data", "dataBarang.json"),
+                Path.Combine("Main", "Data", "dataBarang.json"),
+                Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "dataBarang.json")
+            };
 
+            string dataFile = dataPathCandidates.FirstOrDefault(p => File.Exists(p));
+            if (dataFile == null)
+            {
+                MessageBox.Show("Data file not found: dataBarang.json");
+                return;
+            }
+
+            List<Barang> list = ReadJSON(dataFile);
+            string namabarang = namaBarangInput.Text?.Trim();
+            Barang found = cariBarang(list, namabarang);
+
+            if (found != null)
+            {
+                
+                string configPath = Path.Combine(Path.GetDirectoryName(dataFile), "..", "Data", "tableConfig.json");
+
+                configPath = Path.Combine(Path.GetDirectoryName(dataFile), "tableConfig.json");
+
+                TableConfig cfg = TableDriven.LoadConfig(configPath) ?? TableDriven.LoadConfig(Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "Main", "Data", "tableConfig.json"));
+
+                if (cfg != null)
+                {
+                    
+                    foreach (var f in cfg.fields)
+                    {
+                        if (string.IsNullOrWhiteSpace(f.property)) continue;
+                        var pi = typeof(Barang).GetProperty(f.property, BindingFlags.IgnoreCase | BindingFlags.Public | BindingFlags.Instance);
+                        if (pi == null) continue;
+                        var val = pi.GetValue(found)?.ToString() ?? string.Empty;
+
+                        
+                        switch (f.property.ToLower())
+                        {
+                            case "namabarang": namaBarangDisplay.Text = val; break;
+                            case "kodebarang": kodeBarangDisplay.Text = val; break;
+                            case "jumlahbarang": stokBarangDisplay.Text = val; break;
+                            case "hargabarang": hargaBarangDisplay.Text = val; break;
+                        }
+                    }
+                }
+                else
+                {
+                    
+                    namaBarangDisplay.Text = found.NamaBarang;
+                    kodeBarangDisplay.Text = found.KodeBarang.ToString();
+                    stokBarangDisplay.Text = found.JumlahBarang.ToString();
+                    hargaBarangDisplay.Text = found.HargaBarang.ToString();
+                }
             }
             else
             {
                 MessageBox.Show("Barang Tidak Ditemukan");
-
             }
-            
         }
 
 
@@ -50,22 +97,20 @@ namespace View
             this.Dispose(); 
 
         }
-        public List<Barang> ReadJSON()
+        public List<Barang> ReadJSON(string filePathDataBarang)
         {
-            string filePathDataBarang = "C:\\GUI-KPL\\Main\\Data\\dataBarang.json";
             List<Barang> DataBarang = new List<Barang>();
             try
             {
                 string configJsonData = File.ReadAllText(filePathDataBarang);
-                DataBarang = JsonSerializer.Deserialize<List<Barang>>(configJsonData);
+                var opts = new JsonSerializerOptions() { PropertyNameCaseInsensitive = true };
+                DataBarang = JsonSerializer.Deserialize<List<Barang>>(configJsonData, opts) ?? new List<Barang>();
             }
             catch (Exception e)
             {
                 Console.WriteLine("Error: " + e.Message);
             }
             return DataBarang;
-
-
         }
         private Barang cariBarang(List<Barang> DataBarang,String namaBarang)
         {

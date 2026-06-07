@@ -16,6 +16,11 @@ namespace Main.Model
 
         public int HargaBarang { get; set; }
 
+        
+        public Barang()
+        {
+        }
+
         public Barang(string NamaBarang, int KodeBarang, int JumlahBarang, int HargaBarang)
         {
             this.NamaBarang = NamaBarang;

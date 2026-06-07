@@ -1,0 +1,8 @@
+{
+  "fields": [
+    { "label": "Nama", "property": "NamaBarang", "readonly": true },
+    { "label": "Kode", "property": "KodeBarang", "readonly": true },
+    { "label": "Jumlah", "property": "JumlahBarang", "readonly": true },
+    { "label": "Harga", "property": "HargaBarang", "readonly": true }
+  ]
+}
